@@ -3,7 +3,7 @@
 // @name:zh-CN   embyToLocalPlayer
 // @name:en      embyToLocalPlayer
 // @namespace    https://github.com/kjtsune/embyToLocalPlayer
-// @version      2026.02.11
+// @version      2026.12.12
 // @description  Emby/Jellyfin 调用外部本地播放器，并回传播放记录。适配 Plex。
 // @description:zh-CN Emby/Jellyfin 调用外部本地播放器，并回传播放记录。适配 Plex。
 // @description:en  Play in an external player. Update watch history to Emby/Jellyfin server. Support Plex.
@@ -198,7 +198,7 @@
     }
 
     function setModeSwitchMenu(storageKey, menuStart = '', menuEnd = '', defaultValue = '关闭', trueValue = '开启', falseValue = '关闭') {
-        let switchNameMap = { 'true': trueValue, 'false': falseValue, null: defaultValue };
+        let switchNameMap = {'true': trueValue, 'false': falseValue, null: defaultValue};
 
         menuRegistry.push({
             type: 'switch',
@@ -269,7 +269,7 @@
             const element = okButtonList[index];
             if (element.textContent.search(/.+/) != -1) {
                 element.click();
-                if (isHidden(element)) { continue; }
+                if (isHidden(element)) {continue;}
                 state = true;
             }
         }
@@ -389,7 +389,7 @@
         }
         btn.addEventListener('click', () => {
             logger.info(full_path);
-            sendDataToLocalServer({ full_path: full_path }, 'openFolder');
+            sendDataToLocalServer({full_path: full_path}, 'openFolder');
         });
     }
 
@@ -409,7 +409,7 @@
         let isAdmin = !/\d{4}\/\d+\/\d+/.test(_pathDiv.textContent); // 非管理员只有包含添加日期的文件类型 div
         let isStrm = _pathDiv.textContent.startsWith('http');
         if (isAdmin) {
-            if (!isStrm) { return; }
+            if (!isStrm) {return;}
             pathDivs = pathDivs.filter((_, index) => index % 2 === 0); // 管理员一个文件同时有路径和文件类型两个 div
         }
 
@@ -433,10 +433,10 @@
     }
 
     function makeItemIdCorrect(itemId) {
-        if (serverName !== 'emby') { return itemId; }
-        if (!resumeRawInfoCache || !episodesInfoCache) { return itemId; }
+        if (serverName !== 'emby') {return itemId;}
+        if (!resumeRawInfoCache || !episodesInfoCache) {return itemId;}
         let resumeIds = resumeRawInfoCache.map(item => item.Id);
-        if (resumeIds.includes(itemId)) { return itemId; }
+        if (resumeIds.includes(itemId)) {return itemId;}
         let pageId = window.location.href.match(/\/item\?id=(\d+)/)?.[1];
         if (resumeIds.includes(pageId) && itemId == episodesInfoCache[0].Id) {
             // 解决从继续观看进入集详情页时，并非播放第一集，却请求首集视频文件信息导致无法播放。
@@ -484,18 +484,19 @@
         }
         logger.info(`MISS ${funName} itemId=${itemId}`)
         let resInfo;
+        let itemFields = 'MediaSources,Path,ProviderIds,AlternateMediaSources,Chapters,Genres';
         switch (funName) {
             case 'getPlaybackInfo':
                 resInfo = await ApiClient.getPlaybackInfo(itemId);
                 break;
             case 'getItem':
-                resInfo = await ApiClient.getItem(ApiClient._serverInfo.UserId, itemId);
+                resInfo = await ApiClient.getItem(ApiClient._serverInfo.UserId, itemId, {'Fields': itemFields});
                 break;
             case 'getEpisodes':
                 {
                     let seasonId = itemId;
                     let options = {
-                        'Fields': 'MediaSources,Path,ProviderIds',
+                        'Fields': itemFields,
                         'SeasonId': seasonId,
                     }
                     resInfo = await ApiClient.getEpisodes(seasonId, options);
@@ -568,7 +569,7 @@
             alert('etlp: Does not support Trailers plugin. Please disable it.');
             return false;
         }
-        if (config.disableForLiveTv && mainEpInfo?.Type == 'TvChannel') { return 'disableForLiveTv'; }
+        if (config.disableForLiveTv && mainEpInfo?.Type == 'TvChannel') {return 'disableForLiveTv';}
         let notBackdrop = Boolean(playbackData.MediaSources[0].Path.search(/\Wbackdrop/i) == -1);
         if (notBackdrop) {
             let _req = options ? options : raw_url;
@@ -618,7 +619,7 @@
     }
 
     document.addEventListener('click', e => {
-        if (localStorage.getItem(etlpStorageKeys.webPlayerEnable) == 'true') { return; }
+        if (localStorage.getItem(etlpStorageKeys.webPlayerEnable) == 'true') {return;}
         // if (window.location.hash != '#!/home') { return; }
         const cardPlayBtn = e.target.closest('button.cardOverlayFab-primary[data-action="play"]');
         // 最新电视和媒体库电视会是 "resume" 需要额外请求 nextup 获取季和集信息。但多版本会只返回一个版本。播放前又要请求多版本信息来确定。
@@ -681,7 +682,7 @@
             if (myBool(globalCache)) {
                 cacheDataAcc = globalCache;
                 resumeIds = resumeIds.filter(id => !(id in globalCache));
-                if (resumeIds.length == 0) { return; }
+                if (resumeIds.length == 0) {return;}
             }
             let itemInfoList = await Promise.all(
                 resumeIds.map(id => getFun(id))
@@ -847,7 +848,7 @@
             if (urlStr.indexOf('/PlaybackInfo?UserId') != -1) {
                 if (urlStr.indexOf('IsPlayback=true') != -1 && localStorage.getItem(etlpStorageKeys.webPlayerEnable) != 'true') {
                     let dealRes = await dealWithPlaybackInfo(input, urlStr, options);
-                    if (dealRes && dealRes != 'disableForLiveTv') { return; }
+                    if (dealRes && dealRes != 'disableForLiveTv') {return;}
                 } else {
                     let itemId = urlStr.match(/\/Items\/(\w+)\/PlaybackInfo/)[1];
                     let resp = await originFetch(input, options);
@@ -893,7 +894,7 @@
             this._url = url;
             this._headers = {};
 
-            if (serverName === null && this._url.indexOf('X-Plex-Product') != -1) { serverName = 'plex' };
+            if (serverName === null && this._url.indexOf('X-Plex-Product') != -1) {serverName = 'plex'};
             let catchPlex = (serverName == 'plex' && this._url.indexOf('playQueues?type=video') != -1)
             if (catchPlex && localStorage.getItem(etlpStorageKeys.webPlayerEnable) != 'true') { // Plex
                 fetch(this._url, {
@@ -952,7 +953,7 @@
     setModeSwitchMenu(etlpStorageKeys.mountDiskEnable, '读取硬盘模式已经 ');
 
     function showGuiMenu() {
-        sendDataToLocalServer({ 'showTaskManager': true }, 'embyToLocalPlayer');
+        sendDataToLocalServer({'showTaskManager': true}, 'embyToLocalPlayer');
     }
     if ('etlpTaskManager' in localStorage) {
         setCallbackMenu('查看缓存任务', showGuiMenu);

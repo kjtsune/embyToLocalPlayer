@@ -40,7 +40,7 @@ def bangumi_sync_emby(emby, bgm, emby_eps: list = None, emby_ids: list = None):
     bgm: BangumiApiEmbyVer
     emby: EmbyApi
 
-    item_infos = emby_eps if emby_eps else [emby.get_item(i) for i in emby_ids]
+    item_infos = emby_eps if emby_eps else emby.get_items(ids=emby_ids)
     item_info = item_infos[0]
     if item_info['Type'] != 'Episode':
         logger.info('bgm: skip, episode support only')

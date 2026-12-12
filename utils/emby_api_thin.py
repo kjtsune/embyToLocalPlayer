@@ -13,7 +13,6 @@ class EmbyApiThin:
     version = show_version_info()
 
     def __init__(self, data=None, *, host='', api_key='', user_id='', device_id=''):
-
         if not data and not all([host, api_key, user_id]):
             raise ValueError('EmbyApiThin: data or host api_key required')
         self.host = host.rstrip('/').split('/web/index')[0]
@@ -29,11 +28,11 @@ class EmbyApiThin:
             self.device_id = data.get('device_id', '')
             if server := data.get('server'):
                 self.is_emby = (server == 'emby')
-            data_headers = data['headers']  # 应该是 jellyfin
+            data_headers = data.get('headers', {})  # 应该是 jellyfin
 
         device_name = f'{self.hostname[:1]}***{self.hostname[-1:]}' if self.hostname else 'unknow'
         auth_str = (f'MediaBrowser Client="embyToLocalPlayer",Token="{self.api_key}",Device="{device_name}"'
-                    f',DeviceId="{self.device_id}"')
+                    f',DeviceId="{self.device_id}",Version="{self.version}"')
         self.headers = {
             f'User-Agent': f'embyToLocalPlayer/{self.version}',
             'X-Emby-Authorization': auth_str,
@@ -165,3 +164,13 @@ class LocalTalk:
 
     def playlist(self, data):
         self.post('pl', data=data)
+
+    def websocket_fallback(self, data):
+        netloc = data['netloc']
+        if not configs.check_str_match(netloc, 'dev', 'websocket_fallback', log_by=True):
+            return
+        url = configs.ini_str_split('dev', 'websocket_fallback')[0]
+        try:
+            self.req(url, params={'host': netloc})
+        except Exception:
+            pass

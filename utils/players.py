@@ -128,6 +128,7 @@ def mpv_player_start(cmd, start_sec=None, sub_file=None, media_title=None, get_s
         cmd.append('--focus-on=open')
     cmd.append(fr'--input-ipc-server={cmd_pipe}')
     cmd.append('--script-opts-append=autoload-disabled=yes')
+    cmd.append('--idle=once')
     if configs.fullscreen:
         cmd.append('--fullscreen=yes')
     if configs.disable_audio:

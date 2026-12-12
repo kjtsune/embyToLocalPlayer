@@ -36,7 +36,7 @@ class EmbyApi:
 
         device_name = f'{self.hostname[:1]}***{self.hostname[-1:]}' if self.hostname else 'unknow'
         auth_str = (f'MediaBrowser Client="embyToLocalPlayer",Token="{self.api_key}",Device="{device_name}"'
-                    f',DeviceId="{self.device_id}"')
+                    f',DeviceId="{self.device_id}",Version="{self.version}"')
         self.req.headers.update({f'User-Agent': f'embyToLocalPlayer/{self.version}',
                                  'X-Emby-Authorization': auth_str,
                                  'X-Emby-Token': self.api_key,
@@ -50,6 +50,7 @@ class EmbyApi:
             'CriticRating',
             'OriginalTitle',
             'Path',
+            'Genres',
         ])
         if http_proxy:
             self.req.proxies = {'http': http_proxy, 'https': http_proxy}
@@ -162,21 +163,9 @@ class EmbyApi:
         return res
 
     def get_item(self, item_id):
-        if self.user_id:
-            res = self.get(f'Users/{self.user_id}/Items/{item_id}')
-            return res
-
-        ext_fields = ','.join([
-            'Genres'
-        ])
-        fields = self._default_fields + ',' + ext_fields
-        ext_params = {
-            'HasTmdbId': None,
-            'IncludeItemTypes': None,
-            'Fields': fields,
-            'X-Emby-Token': self.api_key,
-        }
-        res = self.get_items(ids=[item_id], ext_params=ext_params)['Items'][0]
+        # 不知道为什么 by_user=True 有概率返回空列表。4.8.0.62
+        # res = self.get_items(ids=[item_id], by_user=bool(self.user_id))['Items'][0]
+        res = self.get_items(ids=[item_id])['Items'][0]
         return res
 
     def get_items(self, genre='', types='Movie,Series,Video', fields: typing.Union[list, str] = None, start_index=0,
@@ -195,7 +184,6 @@ class EmbyApi:
             'Fields': fields,
             'StartIndex': start_index,
             'Limit': limit,
-            'X-Emby-Token': self.api_key,
         }
 
         if genre:

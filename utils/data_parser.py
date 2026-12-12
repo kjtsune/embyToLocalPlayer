@@ -108,9 +108,9 @@ def parse_received_data_emby(received_data):
 
     if is_strm and is_http_source and len(media_sources) > 1 and media_source_info['Type'] != 'Default':
         source_map = {
-            s['Id']: i['Path']
+            s[0]['Id']: i['Path']
             for i in episodes_info
-            for s in i.get('MediaSources', [])
+            if (s := i.get('MediaSources', []))
         }  # episodes_info 由油猴拦截点击，手动请求时，会包含多版本条目，此时会解决下方的路径错误问题。4.9 非管理员 可能不全。
         if media_source_id in source_map:
             file_path = source_map[media_source_id]
@@ -420,8 +420,14 @@ def list_episodes(data: dict):
 
     emby_thin = EmbyApiThin(data)
 
-    playlist_info = data.get('playlist_info')
-    playlist_info and logger.info('playlist_info found, skip version filter and pretty title')
+    if (playlist_info := data.get('playlist_info')) and len(playlist_info) > 1:
+        _sa, _sb = playlist_info[0].get('SeriesId'), playlist_info[1].get('SeriesId')
+        if _sa == _sb and _sa is not None:
+            playlist_info = None
+            # 看完重新点击播放的时候会触发 items 请求，导致误判为 playlist
+            logger.info('playlist_info found, but SeriesId equal, delete it')
+        else:
+            logger.info('playlist_info found, skip version filter and pretty title')
     main_ep_info = data.get('main_ep_info') or emby_thin.get_item(item_id=data['item_id'])
 
     def fill_data_type_provider_ids(): # sync trakt required
@@ -745,7 +751,9 @@ def list_episodes(data: dict):
             for i in range(0, len(lst), chunk_size):
                 yield lst[i:i + chunk_size]
         # 限制随机播放列表条目数量避免 HTTP Error 414: URI Too Long
-        ids = [ep['Id'] for ep in playlist_info][:200]
+        ids = [ep['Id'] for ep in playlist_info]
+        _cur = ids.index(data['item_id'])
+        ids = ids[_cur:_cur + 200]
         _eps_parts = []
         for _ids in chunk_list(ids, 200):
             params.update({'Ids': ','.join(_ids), })

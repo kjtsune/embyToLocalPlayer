@@ -196,6 +196,8 @@ class BaseManager(BaseInit):
         threading.Thread(target=self.prefetch_next_ep_playback_info, daemon=True).start()
         if not need_update_eps:
             return
+        else:
+            self.local_talk.websocket_fallback(data=self.data)
         for provider in 'trakt', 'bangumi', 'simkl':
             if need_update_eps[0]['total_sec'] == 3600 * 24:
                 logger.error('trakt, bgm disabled: cuz miss emby runtime data')
